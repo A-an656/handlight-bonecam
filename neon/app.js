@@ -1,8 +1,8 @@
-import { startStage } from '../shared/stage.js';
-import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js';
-import { clamp, norm, cross, mix, dist } from '../shared/tracker.js';
-import { makeHand, makeFace } from '../shared/demo.js';
-import { SHAPES, SEGMENTS, BY_FINGERS } from './shapes.js';
+import { startStage } from '../shared/stage.js?v=5';
+import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js?v=5';
+import { clamp, norm, cross, mix, dist } from '../shared/tracker.js?v=5';
+import { makeHand, makeFace } from '../shared/demo.js?v=5';
+import { SHAPES, SEGMENTS, BY_FINGERS } from './shapes.js?v=5';
 
 const { gl, hdr } = createGL(document.querySelector('#gl'));
 const hud = document.querySelector('#hud').getContext('2d');
@@ -91,7 +91,7 @@ function burst(n, power) {
 // ---------- each frame ----------
 const LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
 
-function frame({ hands, source, dt, time, now, view, live }) {
+function frame({ hands, source, dt, time, now, view, live, ready }) {
   let main = hands.find(h => h.id === lead);
   if (!main && hands.length) { main = [...hands].sort((a, b) => b.center[0] - a.center[0])[0]; lead = main.id; }
   const other = hands.find(h => h !== main);
@@ -181,7 +181,7 @@ function frame({ hands, source, dt, time, now, view, live }) {
     for (const p of [a, b]) { hud.beginPath(); hud.arc(p[0], p[1], 5, 0, 7); hud.stroke(); }
     hud.font = '500 11px Martian, monospace'; hud.fillStyle = '#fff'; hud.fillText('×' + grow.toFixed(2), Math.max(a[0], b[0]) + 12, (a[1] + b[1]) / 2 + 4);
   }
-  if (live && !hands.length) { hud.font = '500 17px Instrument, sans-serif'; hud.textAlign = 'center'; hud.fillStyle = 'rgba(255,255,255,.85)'; hud.fillText('Raise a hand', view.W / 2, view.H / 2); hud.textAlign = 'left'; }
+  if (ready && !hands.length) { hud.font = '500 17px Instrument, sans-serif'; hud.textAlign = 'center'; hud.fillStyle = 'rgba(255,255,255,.85)'; hud.fillText('Raise a hand', view.W / 2, view.H / 2); hud.textAlign = 'left'; }
   readout = main ? `${main.fingers} finger${main.fingers === 1 ? '' : 's'}  ×${grow.toFixed(2)}` : 'no hand';
 }
 const tmp = new Float32Array(SEGMENTS * 6);

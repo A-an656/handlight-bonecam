@@ -1,5 +1,5 @@
 // Poses the skeleton from tracked points. put(mesh, X, Y, Z, origin, gain, grain, core, depth) does the drawing.
-import { clamp, norm, cross, mix, sub, add, mul, dot, len } from './tracker.js';
+import { clamp, norm, cross, mix, sub, add, mul, dot, len } from './tracker.js?v=5';
 
 const flip = (p, H) => [p[0], H - p[1], p[2]];
 /** Where the head is: axes in pixels per centimetre with y up, and the point between the ears. */

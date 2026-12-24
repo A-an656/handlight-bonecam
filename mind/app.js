@@ -1,9 +1,9 @@
-import { startStage } from '../shared/stage.js';
-import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js';
-import { clamp, sub, add, mul, dot, len } from '../shared/tracker.js';
-import { loadMeshes } from '../shared/mesh.js';
-import { headFrame, skull, handBones } from '../shared/skeleton.js';
-import { makeHand, makeFace } from '../shared/demo.js';
+import { startStage } from '../shared/stage.js?v=5';
+import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js?v=5';
+import { clamp, sub, add, mul, dot, len } from '../shared/tracker.js?v=5';
+import { loadMeshes } from '../shared/mesh.js?v=5';
+import { headFrame, skull, handBones } from '../shared/skeleton.js?v=5';
+import { makeHand, makeFace } from '../shared/demo.js?v=5';
 
 const { gl, hdr } = createGL(document.querySelector('#gl'));
 const hud = document.querySelector('#hud').getContext('2d');
@@ -113,7 +113,7 @@ function paintCover(hands, view) {   // a soft shape of each hand, used to darke
   }
 }
 
-function frame({ hands, face, source, dt, time, view, live }) {
+function frame({ hands, face, source, dt, time, view, live, ready }) {
   if (!live && !touched) autoplay(time);
   const ease = (k, goal, rate = 7) => { amount[k] += (goal - amount[k]) * (1 - Math.exp(-dt * rate)); };
   for (const k of ['skull', 'brain', 'vessels', 'eyes', 'hands', 'labels']) ease(k, set[k] ? 1 : 0);
@@ -171,7 +171,7 @@ function frame({ hands, face, source, dt, time, view, live }) {
   gl.uniform4fv(final.u.crop, view.crop); gl.uniform2f(final.u.size, view.W, H); gl.uniform1f(final.u.time, time);
   gl.uniform1f(final.u.strength, set.strength); gl.uniform1f(final.u.ice, amount.ice);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  overlay({ hands, face, fr, mid, tilt, view, live });
+  overlay({ hands, face, fr, mid, tilt, view, ready });
 }
 
 // ---------- labels and guides ----------
@@ -180,7 +180,7 @@ const LABELS = [
   ['skull', 'Cheekbone', 5.2, -2.2, 5.4], ['skull', 'Upper teeth', -1.6, -6.9, 7.2], ['skull', 'Jawbone', 3.6, -9.6, 4.2],
   ['vessels', 'Temporal artery', 7.0, .4, .8], ['vessels', 'Carotid artery', -3.6, -11, -1.4], ['eyes', 'Iris', -3.2, -.1, 6.4], ['eyes', 'Optic nerve', 2.0, 0, 2.0],
 ];
-function overlay({ hands, face, fr, mid, tilt, view, live }) {
+function overlay({ hands, face, fr, mid, tilt, view, ready }) {
   const g = hud; g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.clearRect(0, 0, view.W, view.H);
   g.strokeStyle = g.fillStyle = '#eaf3ff'; g.lineWidth = 1;
   const show = amount.labels * amount.full;
@@ -209,7 +209,7 @@ function overlay({ hands, face, fr, mid, tilt, view, live }) {
     g.beginPath(); g.moveTo(mid[0] - d[0] * 14 * cm, mid[1] - d[1] * 14 * cm); g.lineTo(mid[0] + d[0] * 13.5 * cm, mid[1] + d[1] * 13.5 * cm); g.stroke();
   }
   g.globalAlpha = 1;
-  const tip = !live ? '' : !face && !hands.length ? 'Look at the camera' : set.reveal === 'lens' && !hands.length ? 'Point at your face with one finger' : '';
+  const tip = !ready ? '' : !face && !hands.length ? 'Look at the camera' : set.reveal === 'lens' && !hands.length ? 'Point at your face with one finger' : '';
   if (tip) { g.font = '500 17px Instrument, sans-serif'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(tip, view.W / 2, view.H - 150); g.shadowBlur = 0; g.textAlign = 'left'; }
 }
 

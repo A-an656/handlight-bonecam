@@ -1,9 +1,9 @@
-import { startStage } from '../shared/stage.js';
-import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js';
-import { clamp, norm, cross, mix, sub, add, mul, dot, len, dist } from '../shared/tracker.js';
-import { loadMeshes } from '../shared/mesh.js';
-import { skull, handBones } from '../shared/skeleton.js';
-import { makeHand, makeFace } from '../shared/demo.js';
+import { startStage } from '../shared/stage.js?v=5';
+import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js?v=5';
+import { clamp, norm, cross, mix, sub, add, mul, dot, len, dist } from '../shared/tracker.js?v=5';
+import { loadMeshes } from '../shared/mesh.js?v=5';
+import { skull, handBones } from '../shared/skeleton.js?v=5';
+import { makeHand, makeFace } from '../shared/demo.js?v=5';
 
 const { gl, hdr } = createGL(document.querySelector('#gl'));
 const hud = document.querySelector('#hud').getContext('2d');
@@ -89,7 +89,7 @@ const clear = () => { windows.forEach(w => { w.gone = true; }); grabs.clear(); }
 const setScan = on => { if (on && scan.a < .05) scan.y = 0; scan.on = on; stage.toast(on ? 'Full scan on' : 'Full scan off'); };
 
 // ---------- each frame ----------
-function frame({ hands, face, source, dt, time, view, live }) {
+function frame({ hands, face, source, dt, time, view, live, ready }) {
   H = view.H;
   const held = new Set();
   for (const h of hands) {
@@ -124,11 +124,11 @@ function frame({ hands, face, source, dt, time, view, live }) {
   gl.uniform1f(look.u.full, scan.a); gl.uniform1f(look.u.scanY, scan.y); gl.uniform1f(look.u.invert, L.invert);
   for (const k of ['flesh', 'ink', 'hot']) gl.uniform3fv(look.u[k], L[k]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  overlay({ hands, face, view, time, live, L });
+  overlay({ hands, face, view, time, live, ready, L });
 }
 
 const deg = r => { const d = Math.round(r * 57.2958); return (d < 0 ? '−' : '+') + String(Math.abs(d)).padStart(2, '0') + '°'; };
-function overlay({ hands, face, view, time, live, L }) {
+function overlay({ hands, face, view, time, live, ready, L }) {
   const g = hud; g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.clearRect(0, 0, view.W, view.H);
   g.strokeStyle = g.fillStyle = L.hud; g.lineCap = 'butt';
   const active = [...grabs.values()].pop()?.w || windows.filter(w => !w.gone && !w.fling).pop();
@@ -162,7 +162,7 @@ function overlay({ hands, face, view, time, live, L }) {
   for (const h of hands) if (h.gap < .75 && !h.fist) {   // the ring closes as your fingers meet
     g.lineWidth = h.pinching ? 2.5 : 1.3; g.beginPath(); g.arc(h.pinch[0], h.pinch[1], h.pinching ? 7 : 8 + (h.gap - .25) * 46, 0, 7); g.stroke();
   }
-  if (live && !windows.length && !scan.on) { g.font = '500 17px Instrument, sans-serif'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(hands.length ? 'Pinch and drag to open a window' : 'Raise a hand', view.W / 2, view.H - 150); g.shadowBlur = 0; g.textAlign = 'left'; }
+  if (ready && !windows.length && !scan.on) { g.font = '500 17px Instrument, sans-serif'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(hands.length ? 'Pinch and drag to open a window' : 'Raise a hand', view.W / 2, view.H - 150); g.shadowBlur = 0; g.textAlign = 'left'; }
 }
 
 // ---------- mouse and touch ----------

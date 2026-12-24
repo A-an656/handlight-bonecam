@@ -1,11 +1,7 @@
 // Hand and face tracking. Everything runs on the device; no frame is uploaded.
-import { FilesetResolver, HandLandmarker, FaceLandmarker } from '../vendor/vision_bundle.mjs';
-import { isSoftware } from './gl.js';
-
-const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
-const MODELS = 'https://storage.googleapis.com/mediapipe-models';
-const HAND = `${MODELS}/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`;
-const FACE = `${MODELS}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`;
+import { HandLandmarker, FaceLandmarker } from '../vendor/vision_bundle.mjs';
+import { isSoftware } from './gl.js?v=5';
+import { getFile, progress } from './files.js?v=5';
 
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -84,34 +80,63 @@ export function readFace(p, flipped) {
 }
 
 export class Tracker {
-  constructor({ face = false } = {}) { this.wantFace = face; this.tracks = []; this.nextId = 1; this.faceTrack = null; this.last = -1; }
+  constructor({ face = false } = {}) { this.wantFace = face; this.tracks = []; this.nextId = 1; this.faceTrack = null; this.last = -1; this.errors = 0; }
 
-  async load() {
-    const files = await FilesetResolver.forVisionTasks(WASM);
-    // Software-only graphics give wrong answers on the GPU path, so those machines use the CPU.
-    const gl = document.createElement('canvas').getContext('webgl2'), soft = isSoftware(gl);
+  get files() { return ['engine', 'loader', 'hand', ...(this.wantFace ? ['face'] : [])]; }
+  get ready() { return !!this.hand && (!this.wantFace || !!this.face); }
+  progress() { return progress(this.files); }
+  /** Starts the downloads early, so tapping the camera button has less to wait for. */
+  preload() { this.files.forEach(f => getFile(f).catch(() => {})); }
+
+  /** Prepares tracking. Hands start working as soon as their model is ready, before the face. */
+  load() { return this.loading ||= this.start().finally(() => { this.loading = null; }); }
+  async start() {
+    const [engine, loader] = await Promise.all(this.files.map(getFile));
+    // iPhones and iPads take very long to start the GPU path; the processor starts at once and is quick enough.
+    // Software-only graphics give wrong answers on the GPU path, so those machines use the processor too.
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const gl = apple ? null : document.createElement('canvas').getContext('webgl2'), cpu = apple || this.noGpu || isSoftware(gl);
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    const make = async (Kind, path, opts) => {
-      let err;
-      for (const delegate of soft ? ['CPU'] : ['GPU', 'CPU']) {
-        try { return await Kind.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate }, runningMode: 'VIDEO', ...opts }); }
-        catch (e) { err = e; }
+    const files = { wasmLoaderPath: URL.createObjectURL(loader), wasmBinaryPath: URL.createObjectURL(engine) };
+    const make = async (Kind, name, opts) => {
+      const model = new Uint8Array(await (await getFile(name)).arrayBuffer()); let err;
+      for (const delegate of cpu ? ['CPU'] : ['GPU', 'CPU']) {
+        try { return await Kind.createFromOptions(files, { baseOptions: { modelAssetBuffer: model.slice(), delegate }, runningMode: 'VIDEO', ...opts }); }
+        catch (e) { err = e; console.warn(name, delegate, e); }
       }
       throw err;
     };
-    this.hand = await make(HandLandmarker, HAND, { numHands: 2, minHandDetectionConfidence: .55, minHandPresenceConfidence: .55, minTrackingConfidence: .5 });
-    if (this.wantFace) this.face = await make(FaceLandmarker, FACE, { numFaces: 1 });
+    const breathe = () => new Promise(r => setTimeout(r, 60));   // lets the camera picture draw between heavy steps
+    try {
+      await breathe();
+      this.hand ||= await make(HandLandmarker, 'hand', { numHands: 2, minHandDetectionConfidence: .55, minHandPresenceConfidence: .55, minTrackingConfidence: .5 });
+      await breathe();
+      if (this.wantFace) this.face ||= await make(FaceLandmarker, 'face', { numFaces: 1 });
+    } finally { Object.values(files).forEach(u => URL.revokeObjectURL(u)); }
   }
 
   /** view: { W, H, vw, vh, scale, ox, oy, mirror } from the stage. */
   update(video, now, view) {
-    if (!this.hand || video.readyState < 2 || video.currentTime === this.last) return this.result(now);
+    if ((!this.hand && !this.face) || video.readyState < 2 || video.currentTime === this.last) return this.result(now);
     this.last = video.currentTime;
     const dt = clamp((now - (this.when || now - 33)) / 1000, .004, .2); this.when = now;
     const w = view.vw * view.scale, h = view.vh * view.scale;
     const px = l => { const x = view.ox + l.x * w; return [view.mirror ? view.W - x : x, view.oy + l.y * h, -l.z * w]; };
 
-    const found = this.hand.detectForVideo(video, now).landmarks.map(l => l.map(px));
+    // hands and face take turns when both together would be too slow
+    const t0 = performance.now(); this.turn = !this.turn;
+    const both = !(this.hand && this.face) || (this.cost || 0) < 24, doHand = this.hand && (both || this.turn), doFace = this.face && (both || !this.turn);
+    let found = [], faces = [];
+    try {
+      if (doHand) found = this.hand.detectForVideo(video, now).landmarks.map(l => l.map(px));
+      if (doFace) faces = this.face.detectForVideo(video, now).faceLandmarks;
+      this.errors = 0;
+    } catch (e) {
+      console.warn(e);
+      if (++this.errors === 4 && !this.noGpu) { this.noGpu = true; this.hand = this.face = null; this.load().catch(() => {}); }
+      return this.result(now);
+    }
+    const spent = (performance.now() - t0) * (both ? 1 : 2); this.cost = (this.cost || spent) + (spent - (this.cost || spent)) * .1;
     const free = new Set(this.tracks);
     for (const pts of found) {
       const size = dist(pts[0], pts[9]) || 1;
@@ -122,8 +147,8 @@ export class Tracker {
       best.hand = readHand(best.id, unflat(best.f.next(pts.flat(), dt, size)), best.hand?.pinching);
       best.seen = now;
     }
-    if (this.face) {
-      const lm = this.face.detectForVideo(video, now).faceLandmarks[0];
+    {
+      const lm = faces[0];
       if (lm) {
         const raw = FK.map(k => px(lm[F[k]] || lm[F.nose]));
         this.faceTrack ||= { f: new Smooth(FK.length * 3, 1.6, 1.8) };
@@ -136,8 +161,8 @@ export class Tracker {
   }
 
   result(now) {
-    this.tracks = this.tracks.filter(t => now - t.seen < 180);
-    if (this.faceTrack && now - this.faceTrack.seen > 300) this.faceTrack = null;
+    this.tracks = this.tracks.filter(t => now - t.seen < 260);
+    if (this.faceTrack && now - this.faceTrack.seen > 400) this.faceTrack = null;
     return { hands: this.tracks.map(t => t.hand), face: this.faceTrack?.face || null };
   }
   reset() { this.tracks = []; this.faceTrack = null; this.last = -1; }

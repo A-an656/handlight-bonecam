@@ -65,6 +65,7 @@ All apps: `R` records a video, `P` takes a photo, `F` goes full screen.
 - `shared/tracker.js`: MediaPipe hand and face tracking, smoothing, gesture reading
 - `shared/skeleton.js`, `shared/mesh.js`: posing and loading the 3D bones
 - `shared/gl.js`: a small WebGL 2 toolkit with bloom
+- `shared/files.js`: downloads the tracking files with progress and keeps them on the device
 - `shared/stage.js`: camera, demo mode, recording, controls
 - `neon/shapes.js`: every shape is 256 line segments in 4D, so any shape can melt into any other
 - `tools/build_bones.py`: sculpts the skeleton from maths into `assets/bones.bin`

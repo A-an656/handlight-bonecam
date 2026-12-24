@@ -1,13 +1,18 @@
 // The shell every app shares: camera, demo, main loop, start card, dock, photo and video capture.
-import { Tracker } from './tracker.js';
-import { isSoftware } from './gl.js';
-import { paintDemo } from './demo.js';
+import { Tracker } from './tracker.js?v=5';
+import { isSoftware } from './gl.js?v=5';
+import { paintDemo } from './demo.js?v=5';
 
 const $ = (s, r = document) => r.querySelector(s);
 
 export function startStage(app) {
   const glc = $('#gl'), hud = $('#hud'), video = document.createElement('video');
-  video.playsInline = true; video.muted = true;
+  video.playsInline = true; video.muted = true; video.autoplay = true;
+  for (const a of ['playsinline', 'webkit-playsinline', 'muted']) video.setAttribute(a, '');
+  video.setAttribute('aria-hidden', 'true'); video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+  document.body.append(video);   // iPhones only keep decoding a camera video that is on the page
+  const pill = document.createElement('div'); pill.id = 'load'; pill.hidden = true; pill.setAttribute('role', 'status');
+  pill.innerHTML = '<span></span><i><b></b></i><button hidden>Try again</button>'; document.body.append(pill);
   const demoCanvas = document.createElement('canvas');
   const tracker = new Tracker({ face: app.face });
   const view = { W: 1, H: 1, dpr: 1, vw: 16, vh: 9, scale: 1, ox: 0, oy: 0, mirror: true };
@@ -46,7 +51,7 @@ export function startStage(app) {
     } else {
       seen = app.demo(S.time, view); paintDemo(demoCanvas, view.W, view.H, seen); source = demoCanvas;
     }
-    app.frame({ ...seen, source, dt, time: S.time, now, view, live: S.live });
+    app.frame({ ...seen, source, dt, time: S.time, now, view, live: S.live, ready: S.live && tracker.ready });
     if (rec) compose(rec.canvas);
     if (++frame % 12 === 0) {
       app.status?.(S);
@@ -68,11 +73,11 @@ export function startStage(app) {
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'Insecure' });
       stream?.getTracks().forEach(t => t.stop());
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: matchMedia('(pointer:coarse)').matches ? 30 : 60 } } });
       video.srcObject = stream; await video.play();
-      if (!tracker.hand || (app.face && !tracker.face)) { msg.textContent = 'Loading hand tracking. The first time takes a few seconds…'; await tracker.load(); }
       S.facing = facing; S.live = true; tracker.reset(); app.reset?.(); fit();
-      card.hidden = true; document.body.classList.add('live');
+      card.hidden = true; document.body.classList.add('live'); msg.textContent = '';
+      startTracking();   // the camera is already on screen; tracking joins in when it is ready
     } catch (e) {
       console.error(e);
       stream?.getTracks().forEach(t => t.stop()); stream = null; S.live = false; fit();
@@ -83,9 +88,26 @@ export function startStage(app) {
         NotReadableError: 'Another app is using the camera. Close it, then try again.',
         OverconstrainedError: 'This device has no camera on that side.',
         Insecure: 'Browsers only allow the camera on https or localhost. Open the page from one of those.',
-      })[e.name] || 'Hand tracking could not load. Check your connection, then try again.';
+      })[e.name] || 'The camera could not start. Close other apps that use it, then try again.';
     }
     go.disabled = false;
+  }
+
+  async function startTracking() {
+    if (tracker.ready) return;
+    const [text, bar, again] = [$('span', pill), $('i', pill), $('button', pill)], what = app.face ? 'face and hand tracking' : 'hand tracking';
+    pill.hidden = false; pill.className = ''; bar.hidden = false; again.hidden = true;
+    const show = () => {
+      const p = tracker.progress(); $('b', bar).style.width = Math.round(p * 100) + '%';
+      text.textContent = p < .999 ? `Loading ${what} ${Math.round(p * 100)}%` : `Starting ${what}`;
+    };
+    show(); const timer = setInterval(show, 200);
+    try { await tracker.load(); tracker.reset(); pill.hidden = true; }
+    catch (e) {
+      console.error(e); pill.className = 'bad'; bar.hidden = true; again.hidden = false; again.onclick = startTracking;
+      text.textContent = 'Tracking did not load. Check your connection.';
+    }
+    clearInterval(timer);
   }
 
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -130,6 +152,7 @@ export function startStage(app) {
   if (q.has('demo')) card.hidden = true;
   Object.assign(S, { toast, camera, actions });
   layout(); requestAnimationFrame(tick);
+  if (!navigator.connection?.saveData) setTimeout(() => tracker.preload(), 400);
   window.stage = S;
   return S;
 }
