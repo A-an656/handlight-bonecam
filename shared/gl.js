@@ -14,6 +14,12 @@ export function createGL(canvas) {
   return { gl, hdr };
 }
 
+/** True when the browser draws 3D on the processor instead of a graphics card. */
+export function isSoftware(gl) {
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  return !gl || /swiftshader|llvmpipe|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+}
+
 export function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {

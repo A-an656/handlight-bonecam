@@ -1,5 +1,6 @@
 // Hand and face tracking. Everything runs on the device; no frame is uploaded.
 import { FilesetResolver, HandLandmarker, FaceLandmarker } from '../vendor/vision_bundle.mjs';
+import { isSoftware } from './gl.js';
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
 const MODELS = 'https://storage.googleapis.com/mediapipe-models';
@@ -88,8 +89,7 @@ export class Tracker {
   async load() {
     const files = await FilesetResolver.forVisionTasks(WASM);
     // Software-only graphics give wrong answers on the GPU path, so those machines use the CPU.
-    const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
-    const soft = !gl || /swiftshader|llvmpipe|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+    const gl = document.createElement('canvas').getContext('webgl2'), soft = isSoftware(gl);
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     const make = async (Kind, path, opts) => {
       let err;

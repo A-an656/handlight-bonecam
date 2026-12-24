@@ -1,5 +1,6 @@
 // The shell every app shares: camera, demo, main loop, start card, dock, photo and video capture.
 import { Tracker } from './tracker.js';
+import { isSoftware } from './gl.js';
 import { paintDemo } from './demo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,7 +12,9 @@ export function startStage(app) {
   const tracker = new Tracker({ face: app.face });
   const view = { W: 1, H: 1, dpr: 1, vw: 16, vh: 9, scale: 1, ox: 0, oy: 0, mirror: true };
   const S = { view, live: false, fps: 60, time: 0, facing: 'user', tracker };
-  let stream = null, last = 0, rec = null, frame = 0, quality = 1, slow = 0;
+  let stream = null, last = 0, rec = null, frame = 0, slow = 0;
+  const soft = isSoftware(glc.getContext('webgl2')), floor = soft ? .34 : .5;   // no graphics card in use: start light
+  let quality = soft ? .5 : 1;
 
   function layout() {
     view.W = innerWidth; view.H = innerHeight;
@@ -34,8 +37,8 @@ export function startStage(app) {
 
   function tick(now) {
     if (!S.hold) requestAnimationFrame(tick);
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-    S.time += dt; S.fps += (1 / dt - S.fps) * .05;
+    const gap = Math.max(.001, (now - last) / 1000 || .016), dt = Math.min(.05, gap); last = now;
+    S.time += dt; if (gap < 1) S.fps += (1 / gap - S.fps) * .08;
     let seen, source;
     if (S.live && video.readyState >= 2) {
       if (video.videoWidth !== view.vw || video.videoHeight !== view.vh) fit();
@@ -49,7 +52,7 @@ export function startStage(app) {
       app.status?.(S);
       // on slower machines, trade a little sharpness for smoother motion
       slow = S.fps < 27 && !document.hidden && !rec ? slow + 1 : 0;
-      if (slow > 4 && quality > .5 && !S.hold) { quality *= .8; slow = 0; layout(); }
+      if (slow > 4 && quality > floor && !S.hold) { quality = Math.max(floor, quality * .8); slow = 0; layout(); }
     }
   }
   S.step = (ms = 33) => tick(last + ms);
@@ -122,6 +125,7 @@ export function startStage(app) {
   });
   if (!document.documentElement.requestFullscreen) $('[data-do=full]')?.remove();
   addEventListener('resize', layout);
+  if (soft) { msg.textContent = 'This browser is not using your graphics card, so motion will be slow. Turn on graphics acceleration in the browser settings under System, then restart it.'; }
   const q = new URLSearchParams(location.search);
   if (q.has('demo')) card.hidden = true;
   Object.assign(S, { toast, camera, actions });
