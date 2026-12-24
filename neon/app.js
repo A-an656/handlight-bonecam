@@ -1,8 +1,8 @@
-import { startStage } from '../shared/stage.js?v=5';
-import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js?v=5';
-import { clamp, norm, cross, mix, dist } from '../shared/tracker.js?v=5';
-import { makeHand, makeFace } from '../shared/demo.js?v=5';
-import { SHAPES, SEGMENTS, BY_FINGERS } from './shapes.js?v=5';
+import { startStage } from '../shared/stage.js?v=6';
+import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js?v=6';
+import { clamp, norm, cross, mix, dist } from '../shared/tracker.js?v=6';
+import { makeHand, makeFace } from '../shared/demo.js?v=6';
+import { SHAPES, SEGMENTS, BY_FINGERS } from './shapes.js?v=6';
 
 const { gl, hdr } = createGL(document.querySelector('#gl'));
 const hud = document.querySelector('#hud').getContext('2d');

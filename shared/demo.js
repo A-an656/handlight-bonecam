@@ -1,5 +1,5 @@
 // Stand-in performer: synthetic hands and head, so the effects run with no camera.
-import { readHand, readFace, mix } from './tracker.js?v=5';
+import { readHand, readFace, mix } from './tracker.js?v=6';
 
 const FINGERS = [ // knuckle x, y, then three bone lengths and the spread angle
   [.30, .95, .45, .28, .22, .13], [.05, 1, .5, .32, .23, .02], [-.18, .93, .46, .3, .22, -.09], [-.4, .8, .36, .22, .2, -.22]];

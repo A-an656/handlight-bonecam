@@ -1,7 +1,7 @@
 // The shell every app shares: camera, demo, main loop, start card, dock, photo and video capture.
-import { Tracker } from './tracker.js?v=5';
-import { isSoftware } from './gl.js?v=5';
-import { paintDemo } from './demo.js?v=5';
+import { Tracker } from './tracker.js?v=6';
+import { isSoftware } from './gl.js?v=6';
+import { paintDemo } from './demo.js?v=6';
 
 const $ = (s, r = document) => r.querySelector(s);
 

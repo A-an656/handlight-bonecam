@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-version="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bonecam</title>
+<script>/* Browsers keep pages for a while. If a newer version is out, load it now. */
+fetch('../version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();const q=new URLSearchParams(location.search);
+if(v&&v!==document.documentElement.dataset.version&&q.get('u')!==v&&!document.body?.classList.contains('live')){q.set('u',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})</script>
 <meta name="description" content="Draw X-ray windows in the air and see a skeleton inside.">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../shared/ui.css?v=5">
+<link rel="stylesheet" href="../shared/ui.css?v=6">
 <style>:root{--accent:#c9b6ff}</style>
 </head>
 <body class="app">
@@ -24,6 +27,6 @@
 <p id="msg" role="status"></p></section>
 <div id="toast" role="status"></div>
 <dialog id="help"><h2>How it works</h2><dl><dt>Open a window</dt><dd>Pinch thumb and index finger, drag, then let go. A mouse or touch works too.</dd><dt>Move it</dt><dd>Pinch inside a window and drag. Let go while moving fast to throw it away.</dd><dt>Resize it</dt><dd>Pinch one of its corners.</dd><dt>Scan everything</dt><dd>Press S, or make fists with both hands for a second, to X-ray the whole picture.</dd><dt>Keys</dt><dd>R records, P takes a photo, F goes full screen, C clears the windows.</dd><dt>Is it real?</dt><dd>No. The skull and bones are 3D models posed to match your face and hands. This is not a medical tool.</dd></dl><form method="dialog"><button class="primary">Got it</button></form></dialog>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

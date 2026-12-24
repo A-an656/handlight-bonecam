@@ -1,7 +1,7 @@
 // Hand and face tracking. Everything runs on the device; no frame is uploaded.
 import { HandLandmarker, FaceLandmarker } from '../vendor/vision_bundle.mjs';
-import { isSoftware } from './gl.js?v=5';
-import { getFile, progress } from './files.js?v=5';
+import { isSoftware } from './gl.js?v=6';
+import { getFile, progress } from './files.js?v=6';
 
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

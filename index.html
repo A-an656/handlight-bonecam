@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-version="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Handlight, Bonecam and Mindcam</title>
+<script>/* Browsers keep pages for a while. If a newer version is out, load it now. */
+fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();const q=new URLSearchParams(location.search);
+if(v&&v!==document.documentElement.dataset.version&&q.get('u')!==v&&!document.body?.classList.contains('live')){q.set('u',v);location.replace(location.pathname+'?'+q)}}).catch(()=>{})</script>
 <meta name="description" content="Three webcam toys: hold glowing shapes above your hand, open X-ray windows in the air, or look inside your own head.">
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="assets/icon.svg">
-<link rel="stylesheet" href="shared/ui.css?v=5">
+<link rel="stylesheet" href="shared/ui.css?v=6">
 <style>
 body{display:grid;grid-template-columns:repeat(3,1fr);min-height:100dvh;height:100dvh}
 a{position:relative;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,4vw,56px)}
