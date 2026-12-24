@@ -2,7 +2,12 @@
 
 export function createGL(canvas) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) throw new Error('This browser has no WebGL 2, which the effect needs. Try a current Chrome, Edge, Safari or Firefox.');
+  if (!gl) {
+    const text = '3D graphics (WebGL 2) are off in this browser, so the effect cannot run. Try a current Chrome, Edge, Safari or Firefox.';
+    const msg = document.querySelector('#msg');
+    if (msg) { msg.className = 'bad'; msg.textContent = text; document.querySelectorAll('#go, #demo').forEach(b => { b.disabled = true; }); }
+    throw new Error(text);
+  }
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
