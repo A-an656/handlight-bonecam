@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonecam</title>
+<meta name="description" content="Draw X-ray windows in the air and see a skeleton inside.">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>:root{--accent:#c9b6ff}</style>
+</head>
+<body class="app">
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<header class="top"><a class="name" href="../">Bonecam</a><div id="status"></div></header>
+<nav class="dock" aria-label="Controls">
+<div class="modes"><button data-mode="violet" aria-pressed="true">Violet</button><button data-mode="film" aria-pressed="false">Film</button><button data-mode="thermal" aria-pressed="false">Ember</button><button data-mode="scope" aria-pressed="false">Scope</button></div><span class="sep"></span>
+<div class="tools"><button data-do="clear" aria-label="Clear windows" title="Clear windows"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><button data-do="record" aria-label="Record video" title="Record video"><span class="dot"></span></button><button data-do="photo" aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button data-do="flip" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4"/></svg></button><button data-do="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-do="help" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.6v.1"/></svg></button></div>
+</nav>
+<section id="start"><h1>See through yourself</h1><p>Pinch the air and drag to open an X-ray window. Put your face or hand behind it. The video never leaves your device.</p>
+<button class="primary" id="go">Turn on camera</button>
+<button class="quiet" id="demo">Play with the demo</button>
+<p id="msg" role="status"></p></section>
+<div id="toast" role="status"></div>
+<dialog id="help"><h2>How it works</h2><dl><dt>Open a window</dt><dd>Pinch thumb and index finger, drag, then let go. A mouse or touch works too.</dd><dt>Move it</dt><dd>Pinch inside a window and drag. Let go while moving fast to throw it away.</dd><dt>Resize it</dt><dd>Pinch one of its corners.</dd><dt>Scan everything</dt><dd>Press S, or make fists with both hands for a second, to X-ray the whole picture.</dd><dt>Keys</dt><dd>R records, P takes a photo, F goes full screen, C clears the windows.</dd><dt>Is it real?</dt><dd>No. The skull and bones are 3D models posed to match your face and hands. This is not a medical tool.</dd></dl><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

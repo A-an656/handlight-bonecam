@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Handlight</title>
+<meta name="description" content="Hold glowing 3D shapes above your hand, controlled by your fingers.">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>:root{--accent:#ff9a52}</style>
+</head>
+<body class="app">
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<header class="top"><a class="name" href="../">Handlight</a><div id="status"></div></header>
+<nav class="dock" aria-label="Controls">
+<div class="modes"><button data-mode="auto" aria-pressed="true">Fingers</button><button data-mode="orb" aria-pressed="false">Orb</button><button data-mode="tetra" aria-pressed="false">Pyramid</button><button data-mode="octa" aria-pressed="false">Diamond</button><button data-mode="cube" aria-pressed="false">Cube</button><button data-mode="icosa" aria-pressed="false">Crystal</button><button data-mode="tesseract" aria-pressed="false">Tesseract</button><button data-mode="knot" aria-pressed="false">Knot</button><button data-mode="helix" aria-pressed="false">Helix</button><button data-mode="saturn" aria-pressed="false">Saturn</button></div><span class="sep"></span>
+<div class="tools"><button data-do="color" aria-label="Change colours" title="Change colours"><svg viewBox="0 0 24 24"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/></svg></button><button data-do="record" aria-label="Record video" title="Record video"><span class="dot"></span></button><button data-do="photo" aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button data-do="flip" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4"/></svg></button><button data-do="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-do="help" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.6v.1"/></svg></button></div>
+</nav>
+<section id="start"><h1>Hold light in your hand</h1><p>Raise a hand and count with your fingers. Each number is a different glowing shape. The video never leaves your device.</p>
+<button class="primary" id="go">Turn on camera</button>
+<button class="quiet" id="demo">Play with the demo</button>
+<p id="msg" role="status"></p></section>
+<div id="toast" role="status"></div>
+<dialog id="help"><h2>How it works</h2><dl><dt>Pick a shape</dt><dd>Hold up 0 to 5 fingers on your first hand: orb, pyramid, diamond, cube, crystal, tesseract.</dd><dt>Turn it</dt><dd>Tilt and roll that hand. The shape follows.</dd><dt>Resize it</dt><dd>On your other hand, open or close the gap between thumb and index finger.</dd><dt>Leave a copy</dt><dd>Close your other hand into a fist. A copy stays floating where the shape is.</dd><dt>Keys</dt><dd>R records, P takes a photo, F goes full screen, C changes colours.</dd></dl><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
