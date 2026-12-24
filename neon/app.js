@@ -210,7 +210,7 @@ const colors = () => { palette = (palette + 1) % PALETTES.length; stage.toast('C
 
 const stage = startStage({
   name: 'handlight', demoTip: 'Move the pointer to carry the shape', frame, demo,
-  resize(v) { glow?.free(); glow = target(gl, hdr, v.W * v.dpr, v.H * v.dpr); bloom.resize(glow.w, glow.h); trail.length = 0; placed = false; },
+  resize(v) { glow?.free(); glow = target(gl, hdr, v.W * v.gl, v.H * v.gl); bloom.resize(glow.w, glow.h); trail.length = 0; placed = false; },
   reset() { lead = null; placed = false; trail.length = 0; stamps.length = 0; visible = 0; grow = 1; },
   status(s) { document.querySelector('#status').textContent = `${readout}  ${Math.round(s.fps)} fps`; },
   actions: { color: colors }, key(k) { if (k === 'c') colors(); },

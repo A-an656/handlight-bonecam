@@ -1,12 +1,14 @@
-# Handlight and Bonecam
+# Handlight, Bonecam and Mindcam
 
-Two webcam toys that run in the browser. No build step, no server code, and the video never leaves your device.
+Three webcam toys that run in the browser. No build step, no server code, and the video never leaves your device.
 
-| Handlight | Bonecam |
-| --- | --- |
-| ![Glowing 3D shapes above a hand](assets/handlight.gif) | ![X-ray windows showing a skull and hand bones](assets/bonecam.gif) |
+| Handlight | Bonecam | Mindcam |
+| --- | --- | --- |
+| ![Glowing 3D shapes above a hand](assets/handlight.gif) | ![X-ray windows showing a skull and hand bones](assets/bonecam.gif) | ![A skull, brain and blood vessels over a face](assets/mindcam.gif) |
 
 The clips show the built-in demo figure. Turn on your camera to use your own hands.
+
+**Live:** https://a-an656.github.io/handlight-bonecam/
 
 ## Run it
 
@@ -44,15 +46,29 @@ Knot, helix and Saturn are in the bar at the bottom.
 
 The skull and bones are 3D models posed to match your face and hands. It is a visual effect, not a medical tool.
 
-Both apps: `R` records a video, `P` takes a photo, `F` goes full screen.
+## Mindcam
+
+| Do this | Get this |
+| --- | --- |
+| Everything, Skull, Brain, Vessels (`1` to `4`) | Choose what you see. **Layers** lets you mix your own |
+| Magnifier (`L`) | Whole head, a lens that follows your fingertip, or half and half |
+| Talk or open your mouth | The brain lights up and the jaw moves |
+| Look around | The eyes turn with yours |
+| Size and Height in **Layers** | Line the skull up with your face |
+
+This one is a visual effect too, not a medical tool.
+
+All apps: `R` records a video, `P` takes a photo, `F` goes full screen.
 
 ## How it is made
 
 - `shared/tracker.js`: MediaPipe hand and face tracking, smoothing, gesture reading
+- `shared/skeleton.js`, `shared/mesh.js`: posing and loading the 3D bones
 - `shared/gl.js`: a small WebGL 2 toolkit with bloom
 - `shared/stage.js`: camera, demo mode, recording, controls
 - `neon/shapes.js`: every shape is 256 line segments in 4D, so any shape can melt into any other
 - `tools/build_bones.py`: sculpts the skeleton from maths into `assets/bones.bin`
+- `tools/build_anatomy.py`: grows the brain folds and blood vessels into `assets/anatomy.bin`
 
 ## Third-party files
 

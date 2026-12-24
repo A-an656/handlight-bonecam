@@ -46,5 +46,17 @@ dialog h2{margin:0 0 14px;font-size:22px;font-weight:600}
 dl{margin:0 0 20px}
 dt{font-weight:600}
 dd{margin:0 0 12px;color:var(--dim)}
-@media(max-width:640px){.dock{flex-direction:column-reverse;gap:2px;width:calc(100vw - 20px)}.modes{max-width:100%}.sep{display:none}.tools{width:100%;justify-content:space-around;border-bottom:1px solid var(--line)}#toast{bottom:138px}}
+#panel{position:fixed;right:16px;bottom:92px;width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 170px);overflow:auto;background:rgba(14,14,16,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:16px;padding:16px;touch-action:pan-y}
+#panel h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
+#panel h3:not(:first-child){margin-top:18px}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:none;height:38px;border-radius:8px;font-size:14px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--on);font-weight:600}
+.checks{display:grid;grid-template-columns:1fr 1fr}
+.checks label{display:flex;align-items:center;gap:9px;min-height:38px;font-size:14px}
+.checks input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.slide{display:grid;grid-template-columns:88px 1fr;align-items:center;min-height:38px;font-size:14px}
+.slide input{width:100%;accent-color:var(--accent)}
+.tools button[aria-expanded=true]{background:rgba(255,255,255,.16)}
+@media(max-width:640px){.dock{flex-direction:column-reverse;gap:2px;width:calc(100vw - 20px)}.modes{max-width:100%}.sep{display:none}.tools{width:100%;justify-content:space-around;border-bottom:1px solid var(--line)}#toast{bottom:138px}#panel{right:10px;left:10px;bottom:134px;width:auto;max-height:calc(100dvh - 260px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,4 +1,4 @@
-// The shell both apps share: camera, demo, main loop, start card, dock, photo and video capture.
+// The shell every app shares: camera, demo, main loop, start card, dock, photo and video capture.
 import { Tracker } from './tracker.js';
 import { paintDemo } from './demo.js';
 
@@ -11,12 +11,13 @@ export function startStage(app) {
   const tracker = new Tracker({ face: app.face });
   const view = { W: 1, H: 1, dpr: 1, vw: 16, vh: 9, scale: 1, ox: 0, oy: 0, mirror: true };
   const S = { view, live: false, fps: 60, time: 0, facing: 'user', tracker };
-  let stream = null, last = 0, rec = null, frame = 0;
+  let stream = null, last = 0, rec = null, frame = 0, quality = 1, slow = 0;
 
   function layout() {
     view.W = innerWidth; view.H = innerHeight;
     view.dpr = Math.min(devicePixelRatio || 1, innerWidth * innerHeight > 1.6e6 ? 1.25 : 2);
-    for (const c of [glc, hud]) { c.width = Math.round(view.W * view.dpr); c.height = Math.round(view.H * view.dpr); }
+    view.gl = view.dpr * quality;   // the 3D layer can run at a lower resolution than the text on top
+    for (const [c, k] of [[glc, view.gl], [hud, view.dpr]]) { c.width = Math.round(view.W * k); c.height = Math.round(view.H * k); }
     demoCanvas.width = Math.round(view.W * .75); demoCanvas.height = Math.round(view.H * .75);
     app.resize?.(view); fit();
   }
@@ -44,13 +45,18 @@ export function startStage(app) {
     }
     app.frame({ ...seen, source, dt, time: S.time, now, view, live: S.live });
     if (rec) compose(rec.canvas);
-    if (++frame % 12 === 0) app.status?.(S);
+    if (++frame % 12 === 0) {
+      app.status?.(S);
+      // on slower machines, trade a little sharpness for smoother motion
+      slow = S.fps < 27 && !document.hidden && !rec ? slow + 1 : 0;
+      if (slow > 4 && quality > .5 && !S.hold) { quality *= .8; slow = 0; layout(); }
+    }
   }
   S.step = (ms = 33) => tick(last + ms);
 
   function compose(c) {
-    if (c.width !== glc.width || c.height !== glc.height) { c.width = glc.width; c.height = glc.height; }
-    const g = c.getContext('2d'); g.drawImage(glc, 0, 0); g.drawImage(hud, 0, 0); return c;
+    if (c.width !== hud.width || c.height !== hud.height) { c.width = hud.width; c.height = hud.height; }
+    const g = c.getContext('2d'); g.drawImage(glc, 0, 0, c.width, c.height); g.drawImage(hud, 0, 0); return c;
   }
 
   const card = $('#start'), msg = $('#msg'), go = $('#go');

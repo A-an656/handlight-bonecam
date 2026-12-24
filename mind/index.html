@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mindcam</title>
+<meta name="description" content="An X-ray mirror: see a skull, a living brain and blood vessels move with your face.">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../shared/ui.css">
+<style>:root{--accent:#ff7eb0}</style>
+</head>
+<body class="app">
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<header class="top"><a class="name" href="../">Mindcam</a><div id="status"></div></header>
+<nav class="dock" aria-label="Controls">
+<div class="modes"><button data-mode="all" aria-pressed="true">Everything</button><button data-mode="skull" aria-pressed="false">Skull</button><button data-mode="brain" aria-pressed="false">Brain</button><button data-mode="vessels" aria-pressed="false">Vessels</button></div><span class="sep"></span>
+<div class="tools"><button data-do="reveal" aria-label="Change what is revealed" title="Whole head, lens or half"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></button><button data-do="panel" aria-label="Layers" title="Layers" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24"><path d="M12 4 3.5 8.5 12 13l8.5-4.500zM4 13l8 4.300L20 13"/></svg></button><button data-do="record" aria-label="Record video" title="Record video"><span class="dot"></span></button><button data-do="photo" aria-label="Take photo" title="Take photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button data-do="flip" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4"/></svg></button><button data-do="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-do="help" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.6v.1"/></svg></button></div>
+</nav>
+<aside id="panel" aria-label="Layers" hidden>
+<h3>View</h3><div class="seg" data-seg="reveal"><button data-v="full" aria-pressed="true">Whole</button><button data-v="lens" aria-pressed="false">Lens</button><button data-v="half" aria-pressed="false">Half</button></div>
+<h3>Layers</h3><div class="checks"><label><input type="checkbox" data-layer="skull">Skull</label><label><input type="checkbox" data-layer="brain">Brain</label><label><input type="checkbox" data-layer="vessels">Vessels</label><label><input type="checkbox" data-layer="eyes">Eyes</label><label><input type="checkbox" data-layer="hands">Hand bones</label><label><input type="checkbox" data-layer="labels">Labels</label></div>
+<h3>Colour</h3><div class="seg" data-seg="look"><button data-v="glow" aria-pressed="true">Glow</button><button data-v="ice" aria-pressed="false">Ice</button></div>
+<h3>Adjust</h3><label class="slide">Strength<input type="range" data-set="strength" min="0.3" max="1" step="0.01"></label><label class="slide">Size<input type="range" data-set="size" min="0.85" max="1.2" step="0.01"></label><label class="slide">Height<input type="range" data-set="height" min="-2" max="2" step="0.05"></label>
+</aside>
+<section id="start"><h1>Look inside your own head</h1><p>A skull, a pulsing brain and blood vessels, drawn over your face as you move. The video never leaves your device.</p>
+<button class="primary" id="go">Turn on camera</button>
+<button class="quiet" id="demo">Play with the demo</button>
+<p id="msg" role="status"></p></section>
+<div id="toast" role="status"></div>
+<dialog id="help"><h2>How it works</h2><dl><dt>Pick a layer</dt><dd>Everything, Skull, Brain or Vessels. Open Layers to mix your own.</dd><dt>Use a lens</dt><dd>Tap the magnifier. The view opens around your fingertip. Spread thumb and index finger to make it bigger.</dd><dt>Show one half</dt><dd>Tap the magnifier again to keep half your face and see inside the other half.</dd><dt>Try this</dt><dd>Talk, and your brain lights up. Open your mouth and the jaw follows. Look around and the eyes turn.</dd><dt>Line it up</dt><dd>If the skull looks too big or too high, change Size and Height in Layers.</dd><dt>Keys</dt><dd>1 to 4 pick a layer, L changes the view, R records, P takes a photo, F goes full screen.</dd><dt>Is it real?</dt><dd>No. These are 3D models posed to match your face and hands. This is not a medical tool.</dd></dl><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

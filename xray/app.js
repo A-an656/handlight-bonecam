@@ -1,6 +1,8 @@
 import { startStage } from '../shared/stage.js';
 import { createGL, program, target, texture, FULL_VS, Bloom, VIDEO_GLSL, uploadVideo, bind, drawTo } from '../shared/gl.js';
 import { clamp, norm, cross, mix, sub, add, mul, dot, len, dist } from '../shared/tracker.js';
+import { loadMeshes } from '../shared/mesh.js';
+import { skull, handBones } from '../shared/skeleton.js';
 import { makeHand, makeFace } from '../shared/demo.js';
 
 const { gl, hdr } = createGL(document.querySelector('#gl'));
@@ -44,18 +46,7 @@ const LOOKS = {
 };
 const bloom = new Bloom(gl, hdr, 3), camTex = texture(gl), plain = gl.createVertexArray(); let layer, mesh = null;
 
-fetch(new URL('../assets/bones.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(ab => {
-  const n = new DataView(ab).getUint32(0, true), base = 4 + n, out = {};
-  for (const h of JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)))) {
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    const put = (kind, view) => { gl.bindBuffer(kind, gl.createBuffer()); gl.bufferData(kind, view, gl.STATIC_DRAW); };
-    put(gl.ARRAY_BUFFER, new Int16Array(ab, base + h.pos, h.verts * 3)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 0, 0);
-    put(gl.ARRAY_BUFFER, new Int8Array(ab, base + h.nrm, h.verts * 3)); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 0, 0);
-    put(gl.ELEMENT_ARRAY_BUFFER, new (h.wide ? Uint32Array : Uint16Array)(ab, base + h.idx, h.index));
-    out[h.name] = { vao, count: h.index, type: h.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, scale: h.scale };
-  }
-  gl.bindVertexArray(plain); mesh = out;
-}).catch(e => { console.error(e); stage.toast('The skeleton could not load. Reload the page to try again.'); });
+loadMeshes(gl, 'bones.bin').then(m => { gl.bindVertexArray(plain); mesh = m; }).catch(e => { console.error(e); stage.toast('The skeleton could not load. Reload the page to try again.'); });
 
 /** Draws one bone. X, Y, Z are its axes in screen pixels with y up; at is its origin. */
 function put(name, X, Y, Z, at, gain = 1, grain = 9, core = .085, deep = 0) {
@@ -67,53 +58,6 @@ function put(name, X, Y, Z, at, gain = 1, grain = 9, core = .085, deep = 0) {
 }
 
 let H = 1;
-const up3 = p => [p[0], H - p[1], p[2]];
-function skull(f) {
-  const { right: R, up: U, fwd: Z, cm } = f, X = mul(R, cm), Y = mul(U, cm), F = mul(Z, cm);
-  const world = (x, y, z) => add(add(mul(X, x), mul(Y, y)), mul(F, z));
-  const o = sub(up3(f.eyes), world(0, 0, 5.2));
-  put('cranium', X, Y, F, o, 1.05, 26, .085, 10 * cm); put('teethU', X, Y, F, o, .95, 14, .3, 9 * cm);
-  // the jaw swings on its hinge, just in front of the ears
-  const a = clamp(f.jaw / 9.2, 0, .55), c = Math.cos(a), s = Math.sin(a);
-  const Y2 = add(mul(Y, c), mul(F, s)), F2 = sub(mul(F, c), mul(Y, s)), hinge = [0, -2, -.6];
-  const h = add(o, world(...hinge));
-  const j = sub(h, add(mul(Y2, hinge[1]), mul(F2, hinge[2])));
-  put('mandible', X, Y2, F2, j, 1.1, 20, .1, 10 * cm); put('teethL', X, Y2, F2, j, .95, 14, .3, 9 * cm);
-  // the neck follows the head only part of the way
-  const nu = norm(mix(U, [0, 1, 0], .65)), nr = norm(sub(mix(R, [1, 0, 0], .45), mul(nu, dot(mix(R, [1, 0, 0], .45), nu)))), nz = cross(nr, nu);
-  const top = add(o, world(0, -4.6, -3.6));
-  put('spine', mul(nr, cm), mul(nu, cm), mul(nz, cm), sub(top, mul(add(mul(nu, -4.6), mul(nz, -3.6)), cm)), .55, 16);
-}
-const CHAINS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]], WIDE = [1.12, 1.02, 1.04, .97, .86];
-function handBones(h) {
-  const p = h.pts.map(up3), P = h.palm, side = [h.side[0], -h.side[1], h.side[2]], up = [h.up[0], -h.up[1], h.up[2]], nrm = norm(cross(side, up));
-  const seg = (name, a, b, w, face = nrm, gain = 1.25) => {
-    const d = sub(b, a), l = len(d); if (l < 1) return;
-    const Y = mul(d, 1 / l); let Z = sub(face, mul(Y, dot(face, Y)));
-    if (len(Z) < .2) Z = sub(up, mul(Y, dot(up, Y))); Z = norm(Z);
-    put(name, mul(cross(Y, Z), w), d, mul(Z, w), a, gain, 11, .17);
-  };
-  CHAINS.forEach((c, i) => {
-    const k = WIDE[i] * P * 1.2, q = c.map(j => p[j]);
-    if (i === 0) {
-      const face = norm(add(side, mul(nrm, .5)));
-      seg('metacarpal', mix(q[0], q[1], .04), mix(q[0], q[1], .96), .62 * k, face);
-      seg('phalanx', mix(q[1], q[2], .04), mix(q[1], q[2], .96), .5 * k, face);
-      seg('tip', mix(q[2], q[3], .04), mix(q[2], q[3], .84), .46 * k, face);
-    } else {
-      seg('metacarpal', mix(p[0], q[0], .36), mix(p[0], q[0], .975), .62 * k);
-      seg('phalanx', mix(q[0], q[1], .035), mix(q[0], q[1], .965), .5 * k);
-      seg('phalanx', mix(q[1], q[2], .045), mix(q[1], q[2], .955), .43 * k);
-      seg('tip', mix(q[2], q[3], .05), mix(q[2], q[3], .86), .4 * k);
-    }
-  });
-  const at = (s, u) => add(p[0], add(mul(side, s * P), mul(up, u * P)));
-  [[.235, .27, .2, .4], [.115, .285, .165, .1], [0, .27, .21, 0], [-.145, .25, .2, -.2], [.15, .125, .215, .7], [.0, .1, .19, .1], [-.13, .115, .165, -.3], [-.2, .13, .1, 0]].forEach(([s, u, r, a], i) => {
-    const c = Math.cos(a), n = Math.sin(a), k = r * P, X = add(mul(side, c), mul(up, n)), Y = sub(mul(up, c), mul(side, n));
-    put('carpal', mul(X, k), mul(Y, k * (i === 2 ? 1.25 : 1)), mul(nrm, k), at(s, u), .95, 5, .13);
-  });
-  for (const [s, w, u] of [[.12, 2.7, .02], [-.15, 2.0, 0]]) { const a = at(s, u), b = at(s * 1.2, -2.6); seg('forearm', a, b, w * P, nrm, .75); }
-}
 
 // ---------- windows ----------
 let windows = [], theme = 'violet', scan = { on: false, y: 0, a: 0 }, bothFists = 0; const grabs = new Map();
@@ -166,7 +110,7 @@ function frame({ hands, face, source, dt, time, view, live }) {
   drawTo(gl, layer); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   if (mesh && (windows.length || scan.a > 0)) {
     gl.useProgram(bone.p); gl.uniform2f(bone.u.size, view.W, view.H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    if (face) skull(face); hands.forEach(handBones);
+    if (face) skull(face, H, put); hands.forEach(h => handBones(h, H, put));
   }
   gl.bindVertexArray(plain);
   const { near } = bloom.run(layer), L = LOOKS[theme];
@@ -252,7 +196,7 @@ const modes = [...document.querySelectorAll('[data-mode]')];
 modes.forEach(b => b.onclick = () => { theme = b.dataset.mode; modes.forEach(m => m.setAttribute('aria-pressed', m === b)); });
 const stage = startStage({
   name: 'bonecam', face: true, demoTip: 'Drag anywhere to open an X-ray window', frame, demo,
-  resize(v) { layer?.free(); layer = target(gl, hdr, v.W * v.dpr, v.H * v.dpr); bloom.resize(layer.w, layer.h); },
+  resize(v) { layer?.free(); layer = target(gl, hdr, v.W * v.gl, v.H * v.gl); bloom.resize(layer.w, layer.h); },
   reset() { clear(); userActed = false; },
   status(s) { document.querySelector('#status').textContent = Math.round(s.fps) + ' fps'; },
   actions: { clear }, key(k) { if (k === 'c') clear(); if (k === 's') setScan(!scan.on); },

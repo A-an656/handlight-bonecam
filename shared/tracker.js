@@ -53,7 +53,8 @@ export function readHand(id, pts, wasPinching = false) {
 }
 
 // Face mesh points used: outer eyes, brow centre, chin, inner lips, cheeks, mouth corners, nose tip
-const F = { eyeR: 33, eyeL: 263, brow: 9, chin: 152, lipU: 13, lipD: 14, cheekR: 234, cheekL: 454, mouthR: 61, mouthL: 291, nose: 4 };
+const F = { eyeR: 33, eyeL: 263, brow: 9, chin: 152, lipU: 13, lipD: 14, cheekR: 234, cheekL: 454, mouthR: 61, mouthL: 291, nose: 4,
+  innerR: 133, innerL: 362, irisR: 468, irisL: 473 };
 const FK = Object.keys(F);
 
 /** Head pose from named face points. Axes are [right, up, towards viewer] with y up. */
@@ -68,8 +69,14 @@ export function readFace(p, flipped) {
   up = norm(sub(up, mul(right, dot(up, right))));
   const cm = (eye / 8.9 + wide / 15.3) * .52;
   const fwd = cross(right, up);
+  // where the eyes look: how far each iris sits from the middle of its eye
+  let gaze = [0, 0];
+  if (p.irisR) for (const [iris, a, b] of [[p.irisR, p.eyeR, p.innerR], [p.irisL, p.eyeL, p.innerL]]) {
+    const d = sub(v(iris), mix(v(a), v(b), .5)), w = dist(a, b) * .5 || 1;
+    gaze = [gaze[0] + clamp(dot(d, right) / w, -.7, .7) * .5, gaze[1] + clamp(dot(d, up) / w - .06, -.5, .5) * .5];
+  }
   return {
-    p, right, up, fwd, cm, eyes,
+    p, right, up, fwd, cm, eyes, gaze,
     jaw: Math.max(0, dist(p.lipU, p.lipD) / cm - .7),
     yaw: Math.asin(clamp(fwd[0], -1, 1)), pitch: Math.asin(clamp(fwd[1], -1, 1)), roll: Math.atan2(right[1], right[0]),
   };
@@ -118,7 +125,7 @@ export class Tracker {
     if (this.face) {
       const lm = this.face.detectForVideo(video, now).faceLandmarks[0];
       if (lm) {
-        const raw = FK.map(k => px(lm[F[k]]));
+        const raw = FK.map(k => px(lm[F[k]] || lm[F.nose]));
         this.faceTrack ||= { f: new Smooth(FK.length * 3, 1.6, 1.8) };
         const s = unflat(this.faceTrack.f.next(raw.flat(), dt, dist(raw[0], raw[1])));
         this.faceTrack.face = readFace(Object.fromEntries(FK.map((k, i) => [k, s[i]])), view.mirror);

@@ -157,6 +157,23 @@ def mesh(name, f, lo, hi, h):
     print(f'{name:10} {len(v):6} verts {len(t):6} tris')
     return name, v, n, t
 
+def pack(filename, parts):
+    """Writes meshes as one file: header, 16-bit positions, 8-bit normals (plus a flow value), indices."""
+    head, blob = [], b''
+    def put(a):
+        nonlocal blob
+        o = len(blob); blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4); return o
+    for name, v, n, t, *flow in parts:
+        s = float(np.abs(v).max()); f = flow[0] if flow else np.zeros(len(v))
+        q = np.concatenate([np.round(n * 127), np.round(np.clip(f, 0, 1) * 127)[:, None]], 1)
+        head.append(dict(name=name, scale=s, verts=len(v), index=int(t.size),
+                         pos=put(np.round(v / s * 32767).astype('<i2')), nrm=put(q.astype('i1')),
+                         idx=put(t.astype('<u4' if len(v) > 65535 else '<u2')), wide=len(v) > 65535))
+    j = json.dumps(head).encode(); j += b' ' * (-len(j) % 4)
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', filename)
+    open(out, 'wb').write(struct.pack('<I', len(j)) + j + blob)
+    print(filename, os.path.getsize(out) // 1024, 'KB')
+
 if __name__ == '__main__':
     parts = [
         mesh('cranium', cranium, (-8.5, -9, -12.5), (8.5, 12.5, 10.5), .25),
@@ -170,17 +187,4 @@ if __name__ == '__main__':
         mesh('carpal', carpal, (-.7, -.7, -.7), (.7, .7, .7), .075),
         mesh('forearm', longbone(.075, .034, .04, .01, False), (-.2, -.2, -.2), (.2, 1.2, .2), .018),
     ]
-    head, blob = [], b''
-    def put(a):
-        global blob
-        o = len(blob); blob += a.tobytes(); blob += b'\0' * (-len(blob) % 4); return o
-    for name, v, n, t in parts:
-        s = float(np.abs(v).max())
-        head.append(dict(name=name, scale=s, verts=len(v), index=int(t.size),
-                         pos=put(np.round(v / s * 32767).astype('<i2')),
-                         nrm=put(np.round(n * 127).astype('i1')),
-                         idx=put(t.astype('<u4' if len(v) > 65535 else '<u2')), wide=len(v) > 65535))
-    j = json.dumps(head).encode(); j += b' ' * (-len(j) % 4)
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'bones.bin')
-    open(out, 'wb').write(struct.pack('<I', len(j)) + j + blob)
-    print(os.path.getsize(out) // 1024, 'KB')
+    pack('bones.bin', parts)
